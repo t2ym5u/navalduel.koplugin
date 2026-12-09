@@ -139,10 +139,13 @@ function NavalGrid:paintTo(bb, x, y)
         end
     end
 
-    -- Grid lines, outer frame heavier.
+    -- Grid lines, outer frame heavier (Display setting: thick grid lines,
+    -- game_display.lua, loaded by the screen).
     local gx, gy = x + band, y + band
+    local lw = require("game_display").lineWidth
+    local thin, edge = lw(1), lw(2)
     for i = 0, n do
-        local w = (i == 0 or i == n) and 2 or 1
+        local w = (i == 0 or i == n) and edge or thin
         local col = (i == 0 or i == n) and C_FG or C_GRID
         bb:paintRect(gx + i * cell - (i == n and w - 1 or 0), gy, w, n * cell, col)
         bb:paintRect(gx, gy + i * cell - (i == n and w - 1 or 0), n * cell, w, col)
