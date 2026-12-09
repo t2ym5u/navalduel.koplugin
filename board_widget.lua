@@ -169,9 +169,12 @@ function NavalGrid:paintTo(bb, x, y)
     end
 end
 
-function NavalGrid:refresh()
-    UIManager:setDirty(self, function()
-        return "ui", self.paint_rect or self.dimen
+-- `parent`: the screen. KOReader repaints top-level windows only: marking
+-- this child widget dirty refreshed its old pixels (PITFALLS, child setDirty).
+function NavalGrid:refresh(parent)
+    local rect = self.paint_rect or self.dimen
+    UIManager:setDirty(parent or self, function()
+        return "ui", rect
     end)
 end
 

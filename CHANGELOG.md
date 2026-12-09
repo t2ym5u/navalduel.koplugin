@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.1.0] - 2026-12-09
+
+### Added
+- "Zoom in on the board" (title-bar menu) where the grid's cells are under
+  7 mm: 10×10 in landscape on a Kobo Aura (6.7 mm). The letters and numbers
+  stay in view while the board is dragged.
+
+### Fixed
+- The grid repaints through the screen; it marked only itself dirty, which
+  KOReader does not repaint (it showed only because the status line
+  repainted the whole screen).
+
+### Changed
+- Picks up game-common 1.26.0: sub-second timers, board-zoom drags
+  that add up.
+
+
 ## [1.0.9] - 2026-12-09
 
 ### Changed

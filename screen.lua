@@ -19,6 +19,7 @@ local VerticalSpan    = require("ui/widget/verticalspan")
 local _               = require("i18n")
 local T               = require("ffi/util").template
 
+local BoardZoom  = require("board_zoom")
 local ScreenBase = require("screen_base")
 
 local Board     = lrequire("board")
@@ -147,16 +148,29 @@ function NavalScreen:buildLayout()
     }
 
     local budget_w, budget_h = self:getBoardBudget(title_bar, controls)
-    self.grid = NavalGrid:new{
-        board      = self.board,
-        view       = self.view,
-        max_width  = budget_w,
-        max_height = budget_h,
-        getSelectedCell = function() return self.sel_r, self.sel_c end,
-        getSelectedShip = function() return self.sel_ship end,
-        onCellTapped    = function(r, c) self:onCellTapped(r, c) end,
-    }
+    local function makeWidget(scale)
+        return NavalGrid:new{
+            board      = self.board,
+            view       = self.view,
+            max_width  = math.floor(budget_w * scale),
+            max_height = math.floor(budget_h * scale),
+            getSelectedCell = function() return self.sel_r, self.sel_c end,
+            getSelectedShip = function() return self.sel_ship end,
+            onCellTapped    = function(r, c) self:onCellTapped(r, c) end,
+        }
+    end
+    self.grid = makeWidget(1)
     self.board_widget = self.grid
+    -- 10×10 in landscape has cells under 7 mm (6.7 mm on the Kobo Aura).
+    -- The letters (top) and numbers (left) stay in view.
+    BoardZoom.attach(self, self.grid, {
+        cell   = self.grid.cell,
+        build  = makeWidget,
+        frozen = function(big) return big.band, big.band, 0, 0 end,
+        locate = function(big, r, c)
+            return big.band + (c - 1) * big.cell, big.band + (r - 1) * big.cell, big.cell, big.cell
+        end,
+    })
     local grid_frame = FrameContainer:new{ padding = 0, margin = 0, bordersize = 0, self.grid }
 
     if self:isLandscape() then
@@ -210,7 +224,7 @@ function NavalScreen:onShuffle()
     self.board:placeRandom()
     self.sel_ship = nil
     self:save()
-    self.grid:refresh()
+    self.grid:refresh(self)
     self:updateStatus()
 end
 
@@ -245,13 +259,13 @@ function NavalScreen:onCellTapped(r, c)
             end
         end
         self:save()
-        self.grid:refresh()
+        self.grid:refresh(self)
         self:updateStatus()
         return
     end
     if b.phase ~= "play" then return end
     self.sel_r, self.sel_c = r, c
-    self.grid:refresh()
+    self.grid:refresh(self)
     local name = Board.cellName(r, c)
     if self.view == "fleet" then
         if b.incoming[r][c] then
@@ -299,7 +313,7 @@ function NavalScreen:onFire()
     end
     self.sel_r, self.sel_c = nil, nil
     self:save()
-    self.grid:refresh()
+    self.grid:refresh(self)
     self:updateStatus()
     self:refreshActionBar()
     if text then self:showMessage(text, res == "lost" and 5 or 3) end
@@ -315,7 +329,7 @@ function NavalScreen:onRecord(result)
     local won = b:record(r, c, result)
     self.sel_r, self.sel_c = nil, nil
     self:save()
-    self.grid:refresh()
+    self.grid:refresh(self)
     self:updateStatus()
     self:refreshActionBar()
     if won then self:showMessage(_("You sank the whole enemy fleet. You win!"), 5) end
@@ -336,7 +350,7 @@ function NavalScreen:onUndo()
         self.sel_r, self.sel_c = nil, nil
         self:rebuild()
     else
-        self.grid:refresh()
+        self.grid:refresh(self)
         self:updateStatus()
     end
 end
